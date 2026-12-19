@@ -443,10 +443,11 @@ const cmdLink = (cmd, text) => `<span class="cmd-link" data-cmd="${esc(cmd)}" ro
 const ul = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
 
 /* ---------- contenido ---------- */
-const file = (render) => ({ type: 'file', render });
+const file = (render, desc = '') => ({ type: 'file', render, desc });
 const dir = (children, intro) => ({ type: 'dir', children, intro });
 
 function writeupFile(w) {
+  const short = w.acceso.replace(/`/g, '').split(/[(+]/)[0].trim();
   return file(() => `
     <h2>${esc(w.title)}</h2>
     <p class="meta">${[w.group === 'dockerlabs' ? 'DockerLabs' : 'SoftwareSeguro · UTN FRC', w.dif, w.sistema, w.fecha].filter(Boolean).map(esc).join(' · ')}</p>
@@ -456,7 +457,7 @@ function writeupFile(w) {
     <h3>Técnicas</h3><p>${badges(w.tech)}</p>
     <h3>Herramientas</h3><p>${badges(w.tools)}</p>
     <p>➔ ${a(`${LINKS.writeupsRepo}/tree/main/${w.path}`, 'Ver writeup completo en GitHub (paso a paso, con capturas)')}</p>
-  `);
+  `, `${w.title} — ${short}`);
 }
 
 const docker = (level) => Object.fromEntries(
@@ -604,8 +605,16 @@ const FS = dir({
   `),
 });
 
+const DESCS = {
+  'sobre_mi.txt': 'quién soy', 'skills.txt': 'habilidades técnicas', 'certs.txt': 'formación y certificaciones',
+  'contacto.sh': 'LinkedIn, mail y GitHub', 'hacklab-2026.txt': 'puesto 21 de 168 equipos', 'README.txt': 'qué hay en esta carpeta',
+  'disclaimer.txt': 'entornos autorizados', 'tiko.md': 'punto de venta en producción', 'onda-verde.md': 'tienda online + panel',
+  'alarma-esp32.md': 'IoT en C++', 'massimo-dutti.txt': 'checkout del ecommerce · 2024–2025', 'tiko.txt': 'producto propio', 'onda-verde.txt': 'freelance',
+};
+
 /* ---------- sistema de archivos ---------- */
 let cwd = [];
+let cleanMode = true; // limpia la pantalla en cada comando (más cómodo para reclutadores)
 const cmdHistory = [];
 let histIdx = 0;
 
@@ -677,15 +686,17 @@ function listing(parts) {
     return dx === dy ? x.localeCompare(y) : dx ? -1 : 1;
   });
   const base = pathStr(parts);
+  const intro = parts.length ? '' : `${banner()}<p class="muted" style="margin:10px 0 6px">Elegí una carpeta o un archivo:</p>`;
   const rows = names.map((n) => {
     const child = node.children[n];
     if (child.type === 'dir') {
       const count = Object.keys(child.children).length;
       return `<li><span class="muted">drwxr-xr-x</span>  ${cmdLink(`cd ${base}/${n} && ls`, `${n}/`)} <span class="muted">(${count})</span></li>`;
     }
-    return `<li><span class="muted">-rw-r--r--</span>  ${cmdLink(`cat ${base}/${n}`, n)}</li>`;
+    const desc = child.desc || DESCS[n] || '';
+    return `<li><span class="muted">-rw-r--r--</span>  ${cmdLink(`cat ${base}/${n}`, n)}${desc ? ` <span class="muted">— ${esc(desc)}</span>` : ''}</li>`;
   });
-  return `<ul class="ls">${rows.join('')}</ul><p class="muted">Hacé clic en una carpeta para entrar o en un archivo para abrirlo.</p>`;
+  return `${intro}<ul class="ls">${rows.join('')}</ul><p class="muted">Hacé clic en una carpeta para entrar o en un archivo para abrirlo.</p>`;
 }
 
 function tree(node, prefix = '') {
@@ -700,6 +711,7 @@ function tree(node, prefix = '') {
 
 /* ---------- comandos ---------- */
 const HELP = [
+  ['inicio', 'vuelve a la pantalla principal'],
   ['ls [carpeta]', 'lista el contenido de la carpeta actual'],
   ['cd &lt;carpeta&gt;', 'entra a una carpeta (cd .. para volver, cd para ir al inicio)'],
   ['cat &lt;archivo&gt;', 'muestra un archivo'],
@@ -714,9 +726,11 @@ const HELP = [
   ['certs', 'formación y certificaciones'],
   ['contacto', 'cómo contactarme'],
   ['clear', 'limpia la pantalla'],
+  ['historial', 'activa o desactiva el modo que conserva todo lo anterior en pantalla'],
 ];
 
 const SHORTCUTS = {
+  inicio: 'cd ~ && ls',
   whoami: 'cd ~ && cat sobre_mi.txt',
   hacklab: 'cd ~/ciberseguridad && cat hacklab-2026.txt',
   writeups: 'cd ~/ciberseguridad && ls',
@@ -758,6 +772,13 @@ const COMMANDS = {
   date: () => `<p>${esc(new Date().toLocaleString('es-AR'))}</p>`,
   history: () => `<p>${cmdHistory.map((h, i) => `${i + 1}  ${esc(h)}`).join('<br>')}</p>`,
   neofetch: () => banner(),
+  historial: () => {
+    cleanMode = !cleanMode;
+    renderCrumbs();
+    return cleanMode
+      ? '<p class="ok">Modo limpio activado: la pantalla se limpia en cada comando.</p>'
+      : '<p class="ok">Modo historial activado: se conserva todo lo anterior, como una terminal real.</p>';
+  },
   sudo: () => '<p class="err">benja no está en el archivo sudoers. Este incidente será reportado. 😉</p>',
   exit: () => '<p class="muted">No te vayas todavía: probá <span class="hl">contacto</span>.</p>',
   rm: () => '<p class="err">rm: operación no permitida. Buen intento.</p>',
@@ -773,7 +794,23 @@ const ps1El = document.querySelector('.prompt-line .ps1');
 
 const ps1Html = () => `<span class="u">benja</span>@<span class="h">portfolio</span>:<span class="p">${esc(pathStr(cwd))}</span>$`;
 
+const crumbsEl = document.getElementById('crumbs');
+
+function renderCrumbs() {
+  const segs = [`<button class="crumb" data-cmd="inicio">⌂ inicio</button>`];
+  cwd.forEach((seg, i) => {
+    const target = pathStr(cwd.slice(0, i + 1));
+    segs.push(`<span class="sep">/</span><button class="crumb" data-cmd="cd ${esc(target)} && ls">${esc(seg)}</button>`);
+  });
+  const back = cwd.length
+    ? `<button class="crumb back" data-cmd="cd ${esc(pathStr(cwd.slice(0, -1)))} && ls">← volver</button>`
+    : '';
+  crumbsEl.innerHTML = `<div class="trail">${segs.join('')}</div>
+    <div class="crumb-actions">${back}<button class="crumb mode" data-cmd="historial" title="Cambiar entre pantalla limpia e historial completo">${cleanMode ? 'pantalla limpia' : 'historial completo'}</button></div>`;
+}
+
 function updatePrompt() {
+  renderCrumbs();
   ps1El.innerHTML = ps1Html();
   titleEl.textContent = `benja@portfolio: ${pathStr(cwd)}`;
   const hash = cwd.length ? `#/${cwd.join('/')}` : '#/';
@@ -801,7 +838,7 @@ const ALIASES = {
   proyecto: 'proyectos', projects: 'proyectos',
   exp: 'experiencia', trabajo: 'experiencia', experience: 'experiencia',
   writeup: 'writeups', maquinas: 'writeups', machines: 'writeups', ctf: 'writeups', ctfs: 'writeups', dockerlabs: 'writeups',
-  about: 'whoami', sobremi: 'whoami', 'sobre_mi': 'whoami', yo: 'whoami',
+  about: 'whoami', home: 'inicio', volver: 'inicio', menu: 'inicio', sobremi: 'whoami', 'sobre_mi': 'whoami', yo: 'whoami',
   ayuda: 'help', '?': 'help', dir: 'ls', ll: 'ls', 'ls -l': 'ls', cls: 'clear',
 };
 
@@ -844,10 +881,12 @@ function run(line, nested = false) {
 
 function execute(line, { record = true } = {}) {
   const trimmed = line.trim();
+  if (cleanMode && trimmed) output.innerHTML = '';
   if (record && trimmed) { cmdHistory.push(trimmed); histIdx = cmdHistory.length; }
   let lower = trimmed.split(/\s+/)[0]?.toLowerCase();
   if (ALIASES[lower]) lower = ALIASES[lower];
   if (SHORTCUTS[lower] && trimmed.split(/\s+/).length === 1) {
+    if (cleanMode) { execute(SHORTCUTS[lower], { record: false }); return; }
     print(trimmed, '');
     run(SHORTCUTS[lower], true);
     return;
@@ -870,6 +909,7 @@ function execute(line, { record = true } = {}) {
 
 /* Si la salida es más alta que la pantalla, mostramos su comienzo; si no, vamos al final */
 function scrollToBlock(block) {
+  if (cleanMode) { terminal.scrollTop = 0; return; }
   const top = block.offsetTop - terminal.offsetTop - 8;
   const fits = block.offsetHeight + 60 < terminal.clientHeight;
   terminal.scrollTop = fits ? terminal.scrollHeight : top;
@@ -945,17 +985,14 @@ function banner() {
 }
 
 function boot() {
-  print(null, `${banner()}
-    <p class="muted" style="margin-top:10px">Escribí ${cmdLink('help')} para ver los comandos o usá los accesos rápidos.
-    Probá ${cmdLink('ls')}, ${cmdLink('cd ~/ciberseguridad/dockerlabs && ls', 'cd ciberseguridad/dockerlabs')} o ${cmdLink('contacto')}.</p>`);
   const start = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   if (start) {
     const parts = resolve('~/' + start);
     const node = getNode(parts);
     if (node && node.type === 'dir') { execute(`cd ${pathStr(parts)} && ls`, { record: false }); return; }
   }
-  execute('ls', { record: false });
   updatePrompt();
+  execute('ls', { record: false });
 }
 
 boot();

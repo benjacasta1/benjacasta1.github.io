@@ -27,6 +27,7 @@
       <div class="layout">
         <nav class="sidebar" aria-label="Accesos rápidos">
           <p class="sidebar-title">~/accesos-rapidos</p>
+          <button data-cmd="inicio"><span class="ico">&gt;</span>inicio</button>
           <button data-cmd="whoami"><span class="ico">&gt;</span>whoami</button>
           <button data-cmd="hacklab"><span class="ico">&gt;</span>hacklab</button>
           <button data-cmd="writeups"><span class="ico">&gt;</span>writeups</button>
@@ -35,10 +36,11 @@
           <button data-cmd="skills"><span class="ico">&gt;</span>skills</button>
           <button data-cmd="certs"><span class="ico">&gt;</span>certs</button>
           <button data-cmd="contacto" class="accent"><span class="ico">&gt;</span>contacto</button>
-          <p class="sidebar-hint">Tip: también podés escribir los comandos en la terminal. Probá <code>help</code>.</p>
+          <p class="sidebar-hint">Hacé clic en cualquier sección o carpeta. Si te gusta la terminal, también podés escribir comandos: probá <code>help</code>.</p>
         </nav>
 
         <main class="terminal" id="terminal">
+          <div class="crumbs" id="crumbs" aria-label="Ubicación actual"></div>
           <div id="output" class="output" aria-live="polite"></div>
           <form id="prompt-form" class="prompt-line" autocomplete="off">
             <label for="cmd" class="ps1"><span class="u">benja</span>@<span class="h">portfolio</span>:<span class="p">~</span>$</label>
