@@ -1,134 +1,63 @@
 <!DOCTYPE html>
-
 <html lang="es">
-
 <head>
-
-<meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Benja | Security Portfolio</title>
-
-<link href="https://googleapis.com" rel="stylesheet">
-
-<link rel="stylesheet" href="style.css">
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benjamín Castagno | Ciberseguridad &amp; Desarrollo</title>
+  <meta name="description" content="Portfolio de Benjamín Castagno Cardone: estudiante de Ingeniería en Sistemas (UTN FRC), ciberseguridad, CTFs, writeups y desarrollo de sistemas en producción.">
+  <meta property="og:title" content="Benjamín Castagno | Ciberseguridad & Desarrollo">
+  <meta property="og:description" content="HackLab 2026: puesto 21 de 168 equipos. Writeups de DockerLabs, proyectos en producción y más.">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+  <div class="desktop">
+    <div class="window" role="application" aria-label="Terminal del portfolio">
+      <header class="titlebar">
+        <div class="dots" aria-hidden="true">
+          <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        </div>
+        <div class="title">benja@portfolio: ~</div>
+        <div class="status" aria-hidden="true"><span class="led"></span>online</div>
+      </header>
 
+      <div class="layout">
+        <nav class="sidebar" aria-label="Accesos rápidos">
+          <p class="sidebar-title">~/accesos-rapidos</p>
+          <button data-cmd="whoami"><span class="ico">&gt;</span>whoami</button>
+          <button data-cmd="hacklab"><span class="ico">&gt;</span>hacklab</button>
+          <button data-cmd="writeups"><span class="ico">&gt;</span>writeups</button>
+          <button data-cmd="proyectos"><span class="ico">&gt;</span>proyectos</button>
+          <button data-cmd="experiencia"><span class="ico">&gt;</span>experiencia</button>
+          <button data-cmd="skills"><span class="ico">&gt;</span>skills</button>
+          <button data-cmd="certs"><span class="ico">&gt;</span>certs</button>
+          <button data-cmd="contacto" class="accent"><span class="ico">&gt;</span>contacto</button>
+          <p class="sidebar-hint">Tip: también podés escribir los comandos en la terminal. Probá <code>help</code>.</p>
+        </nav>
 
+        <main class="terminal" id="terminal">
+          <div id="output" class="output" aria-live="polite"></div>
+          <form id="prompt-form" class="prompt-line" autocomplete="off">
+            <label for="cmd" class="ps1"><span class="u">benja</span>@<span class="h">portfolio</span>:<span class="p">~</span>$</label>
+            <input id="cmd" name="cmd" type="text" spellcheck="false" autocapitalize="off" aria-label="Escribí un comando">
+          </form>
+        </main>
+      </div>
+    </div>
+    <p class="footer">Hecho a mano con HTML, CSS y JavaScript · <a href="https://github.com/benjacasta1/benjacasta1.github.io" target="_blank" rel="noopener">ver código</a></p>
+  </div>
 
-<div class="terminal-container">
+  <noscript>
+    <div class="noscript">
+      <h1>Benjamín Castagno Cardone</h1>
+      <p>Estudiante de 4.º año de Ingeniería en Sistemas (UTN FRC) · Ciberseguridad y desarrollo.</p>
+      <p><a href="https://www.linkedin.com/in/benjacasta1/">LinkedIn</a> · <a href="https://github.com/benjacasta1">GitHub</a> · <a href="mailto:benjamincastagno13@gmail.com">benjamincastagno13@gmail.com</a></p>
+    </div>
+  </noscript>
 
-<div class="terminal-header">
-
-<div class="buttons">
-
-<span class="btn close"></span>
-
-<span class="btn minimize"></span>
-
-<span class="btn maximize"></span>
-
-</div>
-
-<div class="title">benjacasta1@portfolio: ~</div>
-
-</div>
-
-
-
-<div class="terminal-body">
-
-<div class="welcome-section">
-
-<p class="prompt">benjacasta1@portfolio:~$:~$ <span class="typing-text">cat welcome.txt</span></p>
-
-<h1>BIENVENIDO A MI PORTAFOLIO DE CIBERSEGURIDAD</h1>
-
-<p class="sub-text">Resolución de laboratorios, auditorías técnicas y aprendizaje hands-on.</p>
-
-</div>
-
-
-
-<nav class="terminal-nav">
-
-<p class="prompt">benjacasta1@portfolio:~$:~$ <span class="command">ls -l /secciones</span></p>
-
-<ul>
-
-<li><button onclick="showSection('about')">drwxr-xr-x sobre_mi.txt</button></li>
-
-<li><button onclick="showSection('writeups')">drwxr-xr-x dockerlabs_writeups/</button></li>
-
-<li><button onclick="showSection('contact')">drwxr-xr-x contacto.sh</button></li>
-
-</ul>
-
-</nav>
-
-
-
-<main class="content-area">
-
-<section id="about" class="portfolio-section active">
-
-<p class="prompt">benjacasta1@portfolio:~$:~$ <span class="command">cat sobre_mi.txt</span></p>
-
-<p>[ACADEMIA] Estudiante Avanzado @ UTN FRC</p>
-
-<p>[ENFOQUE] Ciberseguridad Ofensiva, Pentesting & Análisis de Código</p>
-
-<p>[PRACTICA] Docker Labs, explotación de vulnerabilidades y Writeups técnicos</p>
-<p></p>
-
-<p>Apasionado por entender cómo funcionan los sistemas por dentro para aprender a auditarlos y defenderlos. Mi enfoque se basa en la práctica directa (hands-on) resolviendo laboratorios vulnerables, analizando configuraciones de red y documentando el proceso de explotación de manera profesional.</p>
-
-</section>
-
-
-
-<section id="writeups" class="portfolio-section">
-
-<p class="prompt">benjacasta1@portfolio:~$ <span class="command">cd dockerlabs_writeups/ && ls</span></p>
-
-<p>Aquí puedes auditar el código y el proceso de mis vulneraciones:</p>
-
-<div class="repo-link">
-
-<a href="https://github.com" target="_blank">[ REPOSITORIO OFICIAL DE WRITEUPS en GitHub ]</a>
-
-</div>
-
-</section>
-
-
-
-<section id="contact" class="portfolio-section">
-
-<p class="prompt">benjacasta1@portfolio:~$ <span class="command">./contacto.sh</span></p>
-
-<p>¿Quieres conectar conmigo o hablar sobre seguridad?</p>
-
-<p>➔ LinkedIn: <a href="#">https://www.linkedin.com/in/benjacasta1/</a></p>
-
-<p>➔ Email: <a href="mailto:tu-correo@email.com">benjamincastagno13@gmail.com</a></p>
-
-</section>
-
-</main>
-
-</div>
-
-</div>
-
-
-
-<script src="script.js"></script>
-
+  <script src="script.js"></script>
 </body>
-
 </html>
