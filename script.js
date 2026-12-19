@@ -579,7 +579,7 @@ const FS = dir({
     <h3>IA aplicada</h3><p>${badges(['Claude', 'Migración de sistemas con IA', 'Automatización de procesos'])}</p>
   `),
 
-  'certificaciones.txt': file(() => `
+  'certs.txt': file(() => `
     <h2>Formación y certificaciones</h2>
     ${ul([
       '<b>Ingeniería en Sistemas de Información</b> — UTN Facultad Regional Córdoba · 2022 – actualidad (4.º año)',
@@ -629,6 +629,45 @@ function getNode(parts) {
     node = node.children[p];
   }
   return node;
+}
+
+/* Busca un nodo aceptando nombres sin extensión (skills -> skills.txt) y sin distinguir mayúsculas */
+function findPath(input) {
+  const parts = resolve(input);
+  let node = FS;
+  const fixed = [];
+  for (const raw of parts) {
+    if (!node || node.type !== 'dir') return null;
+    const names = Object.keys(node.children);
+    const low = raw.toLowerCase().replace(/\/$/, '');
+    const hit = names.find((n) => n.toLowerCase() === low)
+      || names.find((n) => n.toLowerCase().replace(/\.(txt|md|sh)$/, '') === low);
+    if (!hit) return input && !input.includes('/') && !input.startsWith('.') ? searchAll(raw) : null;
+    fixed.push(hit);
+    node = node.children[hit];
+  }
+  return { parts: fixed, node };
+}
+
+/* Si no está en la carpeta actual, lo busca en todo el portfolio (ej: "cd dockerlabs" desde ~) */
+function searchAll(raw) {
+  const low = raw.toLowerCase().replace(/\/$/, '');
+  const hits = [];
+  (function walk(node, parts) {
+    for (const [n, child] of Object.entries(node.children)) {
+      const p = [...parts, n];
+      if (n.toLowerCase() === low || n.toLowerCase().replace(/\.(txt|md|sh)$/, '') === low) hits.push({ parts: p, node: child });
+      if (child.type === 'dir') walk(child, p);
+    }
+  })(FS, []);
+  return hits.length === 1 ? hits[0] : null;
+}
+
+function openPath(found) {
+  // carpeta -> entrar y listar; archivo -> ir a su carpeta y mostrarlo
+  if (found.node.type === 'dir') { cwd = found.parts; updatePrompt(); return listing(found.parts); }
+  cwd = found.parts.slice(0, -1); updatePrompt();
+  return found.node.render();
 }
 
 function listing(parts) {
@@ -684,7 +723,7 @@ const SHORTCUTS = {
   proyectos: 'cd ~/proyectos && ls',
   experiencia: 'cd ~/experiencia && cat massimo-dutti.txt',
   skills: 'cd ~ && cat skills.txt',
-  certs: 'cd ~ && cat certificaciones.txt',
+  certs: 'cd ~ && cat certs.txt',
   contacto: 'cd ~ && cat contacto.sh',
 };
 
@@ -692,29 +731,26 @@ const COMMANDS = {
   help: () => `<div class="help-grid">${HELP.map(([c, d]) => `<span class="c" data-cmd="${c.split(' ')[0]}">${c}</span><span class="d">${d}</span>`).join('')}</div>
     <p class="muted" style="margin-top:8px">Atajos: Tab autocompleta · ↑ ↓ recorren el historial.</p>`,
   ls: (args) => {
-    const parts = resolve(args[0] || '.');
-    const node = getNode(parts);
-    if (!node) return `<p class="err">ls: no existe '${esc(args[0])}'</p>`;
-    if (node.type === 'file') return `<p>${esc(args[0])}</p>`;
-    return listing(parts);
+    const f = findPath(args[0] || '.');
+    if (!f) return `<p class="err">ls: no existe '${esc(args[0])}'</p>${hint()}`;
+    if (f.node.type === 'file') return `<p>${esc(f.parts[f.parts.length - 1])}</p>`;
+    return listing(f.parts);
   },
   cd: (args) => {
-    const parts = resolve(args[0] || '~');
-    const node = getNode(parts);
-    if (!node) return `<p class="err">cd: no existe la carpeta '${esc(args[0])}'</p>`;
-    if (node.type !== 'dir') return `<p class="err">cd: '${esc(args[0])}' no es una carpeta. Probá: cat ${esc(args[0])}</p>`;
-    cwd = parts;
-    updatePrompt();
-    return '';
+    if (!args[0] || args[0] === '/' || args[0] === '~') { cwd = []; updatePrompt(); return ''; }
+    const f = findPath(args[0]);
+    if (!f) return `<p class="err">cd: no existe '${esc(args[0])}'</p>${hint()}`;
+    if (f.node.type === 'dir') { cwd = f.parts; updatePrompt(); return ''; }
+    return `<p class="muted">'${esc(f.parts[f.parts.length - 1])}' es un archivo, así que lo abro:</p>${openPath(f)}`;
   },
   cat: (args) => {
     if (!args[0]) return '<p class="err">cat: indicá un archivo. Ej: cat sobre_mi.txt</p>';
-    const parts = resolve(args[0]);
-    const node = getNode(parts);
-    if (!node) return `<p class="err">cat: no existe '${esc(args[0])}'</p>`;
-    if (node.type === 'dir') return `<p class="err">cat: '${esc(args[0])}' es una carpeta. Probá: cd ${esc(args[0])}</p>`;
-    return node.render();
+    const f = findPath(args[0]);
+    if (!f) return `<p class="err">cat: no existe '${esc(args[0])}'</p>${hint()}`;
+    if (f.node.type === 'dir') return `<p class="muted">'${esc(args[0])}' es una carpeta, así que entro:</p>${openPath(f)}`;
+    return f.node.render();
   },
+  open: (args) => COMMANDS.cat(args),
   pwd: () => `<p>/home/benja${cwd.length ? '/' + cwd.map(esc).join('/') : ''}</p>`,
   tree: () => `<pre class="out-tree">${esc('~')}\n${tree(FS)}</pre>`,
   clear: () => { output.innerHTML = ''; return null; },
@@ -758,13 +794,34 @@ function print(cmd, html) {
   scrollToBlock(block);
 }
 
+const ALIASES = {
+  cert: 'certs', certificaciones: 'certs', certificados: 'certs', certificacion: 'certs',
+  skill: 'skills', habilidades: 'skills', stack: 'skills',
+  contact: 'contacto', contactame: 'contacto', email: 'contacto', mail: 'contacto', linkedin: 'contacto',
+  proyecto: 'proyectos', projects: 'proyectos',
+  exp: 'experiencia', trabajo: 'experiencia', experience: 'experiencia',
+  writeup: 'writeups', maquinas: 'writeups', machines: 'writeups', ctf: 'writeups', ctfs: 'writeups', dockerlabs: 'writeups',
+  about: 'whoami', sobremi: 'whoami', 'sobre_mi': 'whoami', yo: 'whoami',
+  ayuda: 'help', '?': 'help', dir: 'ls', ll: 'ls', 'ls -l': 'ls', cls: 'clear',
+};
+
+function hint() {
+  return `<p class="muted">Tip: escribí ${cmdLink('ls')} para ver qué hay acá o ${cmdLink('help')} para ver los comandos.</p>`;
+}
+
 function runSingle(line) {
-  const [name, ...args] = line.trim().split(/\s+/);
+  let [name, ...args] = line.trim().split(/\s+/);
   if (!name) return '';
-  const lower = name.toLowerCase();
+  let lower = name.toLowerCase();
+  if (ALIASES[lower]) { lower = ALIASES[lower]; name = lower; }
   if (SHORTCUTS[lower] && !args.length) return run(SHORTCUTS[lower], true);
   const fn = COMMANDS[lower];
-  if (!fn) return `<p class="err">${esc(name)}: comando no encontrado. Escribí <span class="hl">help</span> para ver los comandos.</p>`;
+  if (!fn) {
+    // si escribieron el nombre de una carpeta o archivo, lo abrimos
+    const f = !args.length && findPath(name);
+    if (f) return openPath(f);
+    return `<p class="err">${esc(name)}: comando no encontrado.</p>${hint()}`;
+  }
   return fn(args);
 }
 
@@ -788,7 +845,8 @@ function run(line, nested = false) {
 function execute(line, { record = true } = {}) {
   const trimmed = line.trim();
   if (record && trimmed) { cmdHistory.push(trimmed); histIdx = cmdHistory.length; }
-  const lower = trimmed.split(/\s+/)[0]?.toLowerCase();
+  let lower = trimmed.split(/\s+/)[0]?.toLowerCase();
+  if (ALIASES[lower]) lower = ALIASES[lower];
   if (SHORTCUTS[lower] && trimmed.split(/\s+/).length === 1) {
     print(trimmed, '');
     run(SHORTCUTS[lower], true);
@@ -821,7 +879,7 @@ function scrollToBlock(block) {
 function complete(value) {
   const tokens = value.split(/\s+/);
   if (tokens.length === 1) {
-    const all = [...Object.keys(COMMANDS), ...Object.keys(SHORTCUTS)];
+    const all = [...new Set([...Object.keys(COMMANDS), ...Object.keys(SHORTCUTS)])];
     const m = all.filter((c) => c.startsWith(tokens[0]));
     return m.length === 1 ? `${m[0]} ` : value;
   }
